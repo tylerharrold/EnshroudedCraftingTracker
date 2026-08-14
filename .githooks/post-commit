@@ -1,0 +1,16 @@
+#!/bin/sh
+
+# Keep this checkout synchronized after every successful local commit.
+branch="$(git branch --show-current)"
+
+if [ -z "$branch" ]; then
+  echo "Auto-push skipped: the repository is in detached HEAD state."
+  exit 0
+fi
+
+echo "Auto-pushing commit to origin/$branch..."
+if ! git push -u origin "$branch"; then
+  echo "Auto-push failed. The commit is safe locally; run 'git push' after fixing the connection or signing in."
+fi
+
+exit 0

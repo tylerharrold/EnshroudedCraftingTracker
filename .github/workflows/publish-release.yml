@@ -1,0 +1,57 @@
+name: Publish friend download
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-friend-download
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the project
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build the Windows download
+        shell: bash
+        run: |
+          mkdir -p package/data
+          cp index.html app.js styles.css README.md "HOW TO RUN.txt" package/
+          cp "Start Ember Ledger.cmd" Start-EmberLedger.ps1 package/
+          cp data/recipes.js package/data/
+          cd package
+          zip -r ../Ember-Ledger-Windows.zip .
+
+      - name: Point the latest tag at this commit
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag --force latest "$GITHUB_SHA"
+          git push origin refs/tags/latest --force
+
+      - name: Create or update the latest release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest Ember-Ledger-Windows.zip --clobber
+            gh release edit latest \
+              --title "Latest Ember Ledger" \
+              --notes "Ready-to-run Windows download built from the latest main branch." \
+              --latest
+          else
+            gh release create latest Ember-Ledger-Windows.zip \
+              --title "Latest Ember Ledger" \
+              --notes "Ready-to-run Windows download built from the latest main branch." \
+              --latest
+          fi

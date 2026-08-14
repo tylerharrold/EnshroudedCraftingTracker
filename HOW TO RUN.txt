@@ -1,0 +1,25 @@
+EMBER LEDGER - QUICK START
+==========================
+
+ON THIS WINDOWS PC
+1. Double-click "Start Ember Ledger.cmd".
+2. Your browser opens automatically.
+3. Keep the black server window open while using the app.
+
+ON ANOTHER PC, TABLET, OR PHONE ON THE SAME HOME NETWORK
+1. Double-click "Start Ember Ledger.cmd" on the computer holding the app.
+2. The black window displays a "Local network" address.
+3. Type that complete address into the other device's browser.
+4. If Windows Firewall asks, allow Private networks only.
+
+TO STOP
+Close the server window, or press Ctrl+C inside it.
+
+SAVED DATA
+Plans and inventory are saved separately in each browser. They are not
+automatically synchronized between devices. Use Export backup if needed.
+
+SHARING WITH A FRIEND
+Send them the Ember Ledger ZIP file. They should extract the ZIP first, then
+double-click "Start Ember Ledger.cmd". Opening index.html directly also works
+for single-device use and requires no server.

@@ -1,0 +1,9 @@
+# Local build output (GitHub Actions publishes the downloadable ZIP)
+release/*.zip
+
+# Common local files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+node_modules/
