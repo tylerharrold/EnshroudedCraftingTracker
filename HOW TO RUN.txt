@@ -23,3 +23,6 @@ SHARING WITH A FRIEND
 Send them the Ember Ledger ZIP file. They should extract the ZIP first, then
 double-click "Start Ember Ledger.cmd". Opening index.html directly also works
 for single-device use and requires no server.
+
+LATEST DOWNLOAD
+https://github.com/tylerharrold/EnshroudedCraftingTracker/releases/latest/download/Ember-Ledger-Windows.zip
