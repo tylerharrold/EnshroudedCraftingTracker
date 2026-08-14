@@ -103,8 +103,13 @@ function calculatePlan() {
   const surplus = {};
   const required = {};
   const steps = new Map();
+  const consumers = new Map();
 
-  function resolve(material, requested, trail = new Set(), depth = 0) {
+  function resolve(material, requested, trail = new Set(), depth = 0, usedFor = "") {
+    if (usedFor) {
+      if (!consumers.has(material)) consumers.set(material, new Set());
+      consumers.get(material).add(usedFor);
+    }
     let amount = requested;
     const surplusUsed = Math.min(surplus[material] || 0, amount);
     surplus[material] = (surplus[material] || 0) - surplusUsed;
@@ -132,11 +137,16 @@ function calculatePlan() {
 
     const nextTrail = new Set(trail);
     nextTrail.add(material);
-    Object.entries(recipe.ingredients).forEach(([ingredient, quantity]) => resolve(ingredient, quantity * crafts, nextTrail, depth + 1));
+    Object.entries(recipe.ingredients).forEach(([ingredient, quantity]) => resolve(ingredient, quantity * crafts, nextTrail, depth + 1, material));
   }
 
-  Object.entries(direct).forEach(([material, amount]) => resolve(material, amount));
-  return { required, craftSteps: [...steps.values()].sort((a, b) => b.depth - a.depth || a.material.localeCompare(b.material)) };
+  state.projects.forEach((project) => {
+    const recipe = getRecipe(project.recipeId);
+    if (!recipe) return;
+    Object.entries(recipe.ingredients).forEach(([material, amount]) => resolve(material, amount * project.quantity, new Set(), 0, recipe.name));
+  });
+  const craftSteps = [...steps.values()].map((step) => ({ ...step, usedFor: [...(consumers.get(step.material) || [])] }));
+  return { required, craftSteps: craftSteps.sort((a, b) => b.depth - a.depth || a.material.localeCompare(b.material)) };
 }
 
 function totals() { return calculatePlan().required; }
@@ -187,7 +197,8 @@ function render() {
   $("#craft-step-list").innerHTML = plan.craftSteps.map((step) => {
     const produced = step.crafts * (step.recipe.output || 1);
     const choices = step.alternatives.length > 1 ? `<select data-choice-material="${esc(step.material)}" aria-label="Recipe used to make ${esc(step.material)}">${step.alternatives.map((recipe) => `<option value="${esc(recipe.id)}" ${recipe.id === step.recipe.id ? "selected" : ""}>${esc(recipe.station)} · ${Object.entries(recipe.ingredients).map(([name, qty]) => `${qty} ${name}`).join(" + ")}</option>`).join("")}</select>` : "";
-    return `<article class="craft-step-row"><div class="craft-step-top"><strong>${esc(step.material)}</strong><span>${step.crafts} craft${step.crafts === 1 ? "" : "s"} → ${produced}</span></div><p>${esc(step.recipe.station)} · needs ${step.amount}${step.recipe.output > 1 ? ` · makes ${step.recipe.output} each` : ""}</p>${choices}</article>`;
+    const usedFor = step.usedFor.length ? `<div class="craft-step-use"><span>Used to make</span>${step.usedFor.map((name) => `<b>${esc(name)}</b>`).join("")}</div>` : "";
+    return `<article class="craft-step-row"><div class="craft-step-top"><strong>${esc(step.material)}</strong><span>${step.crafts} craft${step.crafts === 1 ? "" : "s"} → ${produced}</span></div><p>${esc(step.recipe.station)} · needs ${step.amount}${step.recipe.output > 1 ? ` · makes ${step.recipe.output} each` : ""}</p>${usedFor}${choices}</article>`;
   }).join("");
 
   const totalItems = state.projects.reduce((sum, project) => sum + project.quantity * (getRecipe(project.recipeId)?.output || 1), 0);
